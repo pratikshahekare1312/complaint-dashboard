@@ -38,32 +38,72 @@ export default function Dashboard() {
     }
   }
 
-  async function generateReply(complaint) {
-    const id = complaint._id;
+  // async function generateReply(complaint) {
+  //   const id = complaint._id;
 
-    // Set loading state for this specific complaint
+  //   // Set loading state for this specific complaint
+  //   setReplies((prev) => ({
+  //     ...prev,
+  //     [id]: { loading: true, reply: null, error: null },
+  //   }));
+
+  //   try {
+  //     const res = await API.post("/generate-response", { text: complaint.text });
+  //     setReplies((prev) => ({
+  //       ...prev,
+  //       [id]: { loading: false, reply: res.data.reply, error: null, tone: res.data.tone },
+  //     }));
+  //   } catch (err) {
+  //     setReplies((prev) => ({
+  //       ...prev,
+  //       [id]: {
+  //         loading: false,
+  //         reply: null,
+  //         error: err.response?.data?.message || "Failed to generate response",
+  //       },
+  //     }));
+  //   }
+  // }
+
+  async function generateReply(complaint) {
+  const id   = complaint._id;
+  const text = complaint.text || complaint.complaintText || complaint.description || "";
+
+  // DEBUG — if text is empty you'll see which fields actually exist
+  console.log("[generateReply] Complaint:", complaint);
+  console.log("[generateReply] Text to send:", text || "⚠️ EMPTY — check field name above");
+
+  setReplies((prev) => ({
+    ...prev,
+    [id]: { loading: true, reply: null, error: null },
+  }));
+
+  try {
+    const res = await API.post("/generate-response", { text });
+    console.log("[generateReply] ✅ Reply received:", res.data.reply?.slice(0, 60));
+
     setReplies((prev) => ({
       ...prev,
-      [id]: { loading: true, reply: null, error: null },
+      [id]: {
+        loading: false,
+        reply:   res.data.reply,
+        error:   null,
+        tone:    res.data.tone,
+      },
     }));
+  } catch (err) {
+    console.error("[generateReply] ❌ Failed:", err.response?.data || err.message);
 
-    try {
-      const res = await API.post("/generate-response", { text: complaint.text });
-      setReplies((prev) => ({
-        ...prev,
-        [id]: { loading: false, reply: res.data.reply, error: null, tone: res.data.tone },
-      }));
-    } catch (err) {
-      setReplies((prev) => ({
-        ...prev,
-        [id]: {
-          loading: false,
-          reply: null,
-          error: err.response?.data?.message || "Failed to generate response",
-        },
-      }));
-    }
+    setReplies((prev) => ({
+      ...prev,
+      [id]: {
+        loading: false,
+        reply:   null,
+        error:   err.response?.data?.message || "Failed to generate response. Check console.",
+      },
+    }));
   }
+}
 
   function copyReply(id) {
     const text = replies[id]?.reply;
